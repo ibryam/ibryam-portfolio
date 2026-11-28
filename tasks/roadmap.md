@@ -12,7 +12,6 @@ Updated 2026-11-28. Discuss with Ibryam before starting any of these.
 
 | # | Item | Waiting on | Notes |
 |---|------|-----------|-------|
-| O1 | **Add `SALARY_EXPECTATIONS` secret** on the HF Space | Ibryam | Instructions given 2026-11-28. Never put the figure in the repo — it is public. |
 | O3 | **H.6 German CV** (PDF) + "Lebenslauf (DE)" download | Ibryam (review) | Draft from the EN CV; Ibryam reviews German before publish. |
 | O4 | **H.8 LinkedIn preview check** via Post Inspector | Ibryam | Tags + OG image are live. |
 | O5 | **H.9 Market-gap tally** — ~20 DACH job ads, count required tools | — | Live bot flagged "Snowflake?" as unknown; likely gaps: Azure, Databricks, Snowflake, Power BI, Airflow. |
@@ -24,7 +23,7 @@ Updated 2026-11-28. Discuss with Ibryam before starting any of these.
 | O16 | Optional: ask colleagues if their **full names** may be shown on the site | Ibryam | Currently first name + initial + role, deliberately. |
 | O17 | Conversation data (SQLite) is wiped on every Space rebuild | — | Phase 4.7 persistence; summaries themselves are now flushed to Telegram on shutdown. |
 
-Resolved 2026-11-28: O2 (UKG impact numbers + quotes live), O9 (Phase 0 bugs + FAQ-never-seeded bug), O10 (skills grid), O11 (folded into Phase 3 step 2), O12 (shutdown flush), O13 (pushed).
+Resolved 2026-11-28: O1 (salary secret set and verified live), O2 (UKG impact numbers + quotes live), O9 (Phase 0 bugs + FAQ-never-seeded bug), O10 (skills grid), O11 (folded into Phase 3 step 2), O12 (shutdown flush), O13 (pushed).
 
 How to read this document:
 - Phases are ordered by dependency, not just priority. Phase 1 (design tokens) must land before Phase 2 (UI overhaul) because every Phase 2 step references token names.
