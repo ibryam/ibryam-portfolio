@@ -15,16 +15,17 @@ _TELEGRAM_MAX_BODY = 3900  # Telegram rejects messages over 4096 chars; leaves r
 
 # ── Telegram ──────────────────────────────────────────────────────────────────
 
-def _telegram(title: str, message: str) -> None:
+def _telegram(title: str, message: str) -> str:
     token = os.getenv("TELEGRAM_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
         print(f"[telegram] disabled — {title}: {message}")
-        return
+        return "disabled: TELEGRAM_TOKEN or TELEGRAM_CHAT_ID missing"
     body = html.escape(message)
     if len(body) > _TELEGRAM_MAX_BODY:
         body = body[:_TELEGRAM_MAX_BODY] + "\n… (truncated)"
     text = f"<b>{html.escape(title)}</b>\n{body}"
+    status = "not attempted"
     for attempt in range(2):
         try:
             r = requests.post(
@@ -32,15 +33,14 @@ def _telegram(title: str, message: str) -> None:
                 params={"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": "true"},
                 timeout=15,
             )
-            if r.ok:
-                print(f"[telegram] sent — {title}")
-                return
-            else:
-                print(f"[telegram] FAILED {r.status_code}: {r.text}")
-                return
+            status = "sent" if r.ok else f"FAILED {r.status_code}: {r.text}"
+            print(f"[telegram] {status} — {title}")
+            return status
         except Exception as e:
-            print(f"[telegram] error attempt {attempt + 1}: {e}")
-    print(f"[telegram] gave up after 2 attempts — {title}")
+            # requests errors embed the URL, which contains the bot token
+            status = f"error: {str(e).replace(token, '***')}"
+            print(f"[telegram] attempt {attempt + 1} {status}")
+    return status
 
 
 # ── Persistent notification queue (one worker thread, lives for process lifetime) ──
