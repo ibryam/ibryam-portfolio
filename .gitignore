@@ -25,3 +25,6 @@ backend/requirements.txt
 
 # Local run logs
 *.log
+
+# Wrangler local dev cache
+.wrangler/
