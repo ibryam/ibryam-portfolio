@@ -1,8 +1,10 @@
 {
   "name": "ibryam-portfolio",
+  "main": "worker/index.js",
   "compatibility_date": "2026-05-27",
   "assets": {
-    "directory": "frontend"
+    "directory": "frontend",
+    "binding": "ASSETS"
   },
   "compatibility_flags": ["nodejs_compat"]
 }

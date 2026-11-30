@@ -15,6 +15,24 @@ _TELEGRAM_MAX_BODY = 3900  # Telegram rejects messages over 4096 chars; leaves r
 
 # ── Telegram ──────────────────────────────────────────────────────────────────
 
+def _post_telegram(token: str, chat_id: str, text: str) -> requests.Response:
+    # HF Spaces can't reach api.telegram.org, so when NOTIFY_SECRET is set we go through
+    # the Cloudflare Worker relay in worker/index.js instead.
+    secret = os.getenv("NOTIFY_SECRET")
+    if secret:
+        return requests.post(
+            os.getenv("NOTIFY_RELAY_URL", "https://www.ibryam.com/api/notify"),
+            json={"text": text},
+            headers={"X-Notify-Secret": secret},
+            timeout=15,
+        )
+    return requests.post(
+        url=f"{_TELEGRAM_API}{token}/sendMessage",
+        params={"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": "true"},
+        timeout=15,
+    )
+
+
 def _telegram(title: str, message: str) -> str:
     token = os.getenv("TELEGRAM_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
@@ -28,11 +46,7 @@ def _telegram(title: str, message: str) -> str:
     status = "not attempted"
     for attempt in range(2):
         try:
-            r = requests.post(
-                url=f"{_TELEGRAM_API}{token}/sendMessage",
-                params={"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": "true"},
-                timeout=15,
-            )
+            r = _post_telegram(token, chat_id, text)
             status = "sent" if r.ok else f"FAILED {r.status_code}: {r.text}"
             print(f"[telegram] {status} — {title}")
             return status
