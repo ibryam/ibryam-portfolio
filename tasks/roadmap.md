@@ -48,7 +48,7 @@ These decisions were made deliberately. An implementing agent must follow them, 
 | D4 | Replace all emoji icons (💬 ➤ ✕ 📋) with inline SVG | Emoji render differently per OS and look unpolished next to a refined design |
 | D5 | Tableau embeds become click-to-load facades (static preview + play button) | Two eager Tableau iframes are the single biggest performance problem on the page |
 | D6 | Chatbot gets SSE streaming; non-streaming `/chat` stays as fallback | Perceived latency is the #1 chat UX complaint; streaming fixes it without changing the agent |
-| D7 | Agent model is Claude Sonnet 5 (`claude-sonnet-5`, switched 2026-11-26) | OpenAI calls were failing; model changes stay a config change (`AGENT_MODEL`), not a roadmap item |
+| D7 | Agent model is Claude Haiku 4.5 (`claude-haiku-4-5`, 2026-11-30; was Sonnet 5 from 2026-11-26) | Sonnet 5 hit the monthly spend limit; Haiku is ~half the token price with no thinking tokens. Model changes stay a config change (`AGENT_MODEL`) |
 | D8 | Evaluator stays async/log-only, but REJECTED verdicts now notify via Telegram | Blocking the user on a second LLM round-trip is worse UX than occasionally shipping an imperfect answer |
 | D9 | Personal branding: hero/page title says "Data & AI Engineer"; factual employment says "Senior Data Analyst at UKG" | Branding describes the target role; facts must stay accurate for recruiters who verify |
 | D10 | Admin endpoints get a shared-secret header (`X-Admin-Token`), not full auth | Single-user admin surface; a token is proportionate |

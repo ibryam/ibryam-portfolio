@@ -14,7 +14,9 @@ load_dotenv(override=True)
 
 _client = anthropic.Anthropic()
 
-MODEL = os.getenv("AGENT_MODEL", "claude-sonnet-5")
+MODEL = os.getenv("AGENT_MODEL", "claude-haiku-4-5")
+# Haiku 4.5 rejects the effort setting (and doesn't think unless asked); newer models take it
+_MODEL_OPTIONS = {} if MODEL.startswith("claude-haiku") else {"output_config": {"effort": "low"}}
 MAX_TOOL_ROUNDS = 5
 SHOW_PLAN = os.getenv("SHOW_PLAN", "false").lower() == "true"
 
@@ -162,7 +164,7 @@ def chat(message: str, session_id: str, history: list[dict] | None = None) -> tu
                 system=system_prompt,
                 messages=messages,
                 tools=_TOOLS,
-                output_config={"effort": "low"},
+                **_MODEL_OPTIONS,
             )
 
             if response.stop_reason == "tool_use":

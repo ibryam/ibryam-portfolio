@@ -58,7 +58,7 @@ A: Yes, primarily Google Cloud Platform — BigQuery, Cloud Storage. I also work
 A: Course-level exposure — I completed several ML courses covering scikit-learn and statsmodels. My day-to-day work is more focused on data engineering, SQL, and AI/LLM applications than classical ML. I am comfortable reading and discussing ML concepts but would not call myself an ML engineer.
 
 **Q: What AI/LLM experience do you have?**
-A: Significant hands-on experience. At UKG I led and owned multiple AI Python projects with data engineers using Gemini and Claude — for example a tool that consolidates internal reports and tickets and summarises past events and lessons learned. In personal projects I built this agentic RAG chatbot (Claude Sonnet 5), a job-matching engine that scores job ads against a profile with Gemini and Groq, and a local AI agent using Ollama and LangGraph. I am comfortable with prompt engineering, tool use, RAG, ChromaDB, and agentic workflows.
+A: Significant hands-on experience. At UKG I led and owned multiple AI Python projects with data engineers using Gemini and Claude — for example a tool that consolidates internal reports and tickets and summarises past events and lessons learned. In personal projects I built this agentic RAG chatbot (Claude Haiku 4.5), a job-matching engine that scores job ads against a profile with Gemini and Groq, and a local AI agent using Ollama and LangGraph. I am comfortable with prompt engineering, tool use, RAG, ChromaDB, and agentic workflows.
 
 ---
 
@@ -90,7 +90,7 @@ A: On Tableau Public: https://public.tableau.com/app/profile/ibryam — both the
 A: On GitHub: https://github.com/ibryam — all personal projects are public or documented in the portfolio.
 
 **Q: What is this chatbot built with?**
-A: This chatbot is an agentic AI assistant Ibryam built himself with Python and FastAPI. The model is Claude Sonnet 5 (Anthropic) with tool use; a Gemini / Groq evaluator checks response quality in the background. It uses ChromaDB for RAG over Ibryam's documents, SQLite for FAQ search and conversation memory, and Telegram for notifications and conversation summaries. The website runs on Cloudflare Pages and the backend on HuggingFace Spaces.
+A: This chatbot is an agentic AI assistant Ibryam built himself with Python and FastAPI. The model is Claude Haiku 4.5 (Anthropic) with tool use — chosen for fast, low-cost answers; a Gemini / Groq evaluator checks response quality in the background. It uses ChromaDB for RAG over Ibryam's documents, SQLite for FAQ search and conversation memory, and Telegram for notifications and conversation summaries. The website runs on Cloudflare Pages and the backend on HuggingFace Spaces.
 
 ---
 

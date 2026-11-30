@@ -6,7 +6,7 @@ This file provides guidance to Claude Code when working in this repository.
 
 **Name:** ibryam-portfolio
 **Purpose:** Personal portfolio site at ibryam.com + AI career chatbot that acts as Ibryam Faik's assistant for HR recruiters
-**Stack:** Python · FastAPI · Claude Sonnet 5 (Anthropic SDK) · Gemini/Groq evaluator · ChromaDB · SQLite · Telegram · Vanilla HTML/CSS/JS · HuggingFace Spaces · Cloudflare Pages
+**Stack:** Python · FastAPI · Claude Haiku 4.5 (Anthropic SDK) · Gemini/Groq evaluator · ChromaDB · SQLite · Telegram · Vanilla HTML/CSS/JS · HuggingFace Spaces · Cloudflare Workers (static assets)
 
 ## Quick Start
 
@@ -36,7 +36,7 @@ Recruiter → Custom chat widget (frontend/index.html)
                 │
           ┌─────┴──────────────┐
      agent.py              evaluator.py (background, log-only)
-   (Claude Sonnet 5)       (Gemini → Groq fallback)
+   (Claude Haiku 4.5)      (Gemini → Groq fallback)
           │
     ┌─────┴─────┐
    rag.py    tools.py ── instant Telegram alerts (new contact, unknown question)
@@ -61,7 +61,7 @@ Recruiter → Custom chat widget (frontend/index.html)
 
 ```
 ANTHROPIC_API_KEY  — Claude API key (agent)
-AGENT_MODEL        — Override agent model (default: claude-sonnet-5)
+AGENT_MODEL        — Override agent model (default: claude-haiku-4-5; Haiku gets no effort param)
 GOOGLE_API_KEY     — Gemini key for the evaluator
 GROQ_API_KEY       — Groq key, evaluator fallback
 GEMINI_EVAL_MODEL  — default: gemini-2.0-flash

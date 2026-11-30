@@ -75,7 +75,7 @@ Key features:
 
 ## 5. AI Career Chatbot (ibryam.com)
 **Type:** Agentic AI chatbot embedded in personal portfolio
-**Tech:** Python, FastAPI, Claude Sonnet 5 (Anthropic API, tool use, prompt caching), Gemini 2.0 Flash (evaluator), Groq llama-3.1-8b-instant (evaluator fallback), ChromaDB, LangChain, SQLite, Telegram Bot API, HuggingFace Spaces (Docker), Cloudflare Pages
+**Tech:** Python, FastAPI, Claude Haiku 4.5 (Anthropic API, tool use), Gemini 2.0 Flash (evaluator), Groq llama-3.1-8b-instant (evaluator fallback), ChromaDB, LangChain, SQLite, Telegram Bot API, HuggingFace Spaces (Docker), Cloudflare Pages
 
 A personal AI assistant that represents Ibryam on his portfolio website. HR recruiters can ask questions about his experience, projects, skills, and background, and get accurate, grounded answers.
 
