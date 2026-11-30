@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -7,7 +8,7 @@ import anthropic
 
 from memory import save_message, get_recent_history
 from rag import retrieve_context
-from tools import TOOL_SCHEMAS, dispatch_tool
+from tools import TOOL_SCHEMAS, dispatch_tool, _notify
 
 load_dotenv(override=True)
 
@@ -16,6 +17,23 @@ _client = anthropic.Anthropic()
 MODEL = os.getenv("AGENT_MODEL", "claude-sonnet-5")
 MAX_TOOL_ROUNDS = 5
 SHOW_PLAN = os.getenv("SHOW_PLAN", "false").lower() == "true"
+
+_UNAVAILABLE_REPLY = (
+    "Sorry — the assistant is temporarily unavailable. You can reach Ibryam directly at "
+    "**ibryamfibryam@gmail.com** or on LinkedIn (linkedin.com/in/ibryam), and his CV is "
+    "available via the Download CV button at the top of the page."
+)
+_ERROR_ALERT_INTERVAL = 3600
+_last_error_alert = 0.0
+
+
+def _alert_error(e: Exception) -> None:
+    global _last_error_alert
+    now = time.monotonic()
+    if now - _last_error_alert < _ERROR_ALERT_INTERVAL and _last_error_alert:
+        return
+    _last_error_alert = now
+    _notify("ibryam.com — Chatbot ERROR", f"Visitors are getting the fallback reply.\n{type(e).__name__}: {str(e)[:500]}")
 
 _TOOLS = [
     {"name": s["name"], "description": s["description"], "input_schema": s["parameters"]}
@@ -144,7 +162,7 @@ def chat(message: str, session_id: str, history: list[dict] | None = None) -> tu
                 system=system_prompt,
                 messages=messages,
                 tools=_TOOLS,
-                output_config={"effort": "medium"},
+                output_config={"effort": "low"},
             )
 
             if response.stop_reason == "tool_use":
@@ -182,6 +200,7 @@ def chat(message: str, session_id: str, history: list[dict] | None = None) -> tu
 
     except Exception as e:
         print(f"[agent] error: {e}")
-        return "I ran into an issue — please try again in a moment.", rag_chunks
+        _alert_error(e)
+        return _UNAVAILABLE_REPLY, rag_chunks
 
     return "I ran into an issue generating a response. Please try again.", rag_chunks
