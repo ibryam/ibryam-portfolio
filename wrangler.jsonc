@@ -6,5 +6,16 @@
     "directory": "frontend",
     "binding": "ASSETS"
   },
-  "compatibility_flags": ["nodejs_compat"]
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ibryam-analytics",
+      "database_id": "PENDING_D1_CREATE",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 20 * * *"]
+  }
 }

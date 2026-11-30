@@ -30,6 +30,26 @@ Items marked 🧑 need facts only Ibryam can provide.
 - [ ] **H.10 Social proof + contact** — 1–2 real quotes (with permission), Swiss phone, booking link.
       **AC:** visible on page; quotes attributed by role.
 
+## Phase A — Permanent analytics (Cloudflare D1)  *(started 2026-11-30)*
+
+Goal: record every visit, click and chat message permanently (D1), with a local SQLite copy. Decisions: D1 storage; IP stored only as a salted hash + Cloudflare location/network; per-day visitor fingerprint, no cookies/localStorage, no banner.
+Assumptions: Worker already serves the site (`worker/index.js`); browser and chat share one per-page-load session id; categorisation piggybacks on the free Gemini/Groq evaluator.
+
+- [ ] **A.1 D1 schema** — `page_views`, `events`, `chat_turns`, `leads` (migration in `worker/migrations/`).
+      **AC:** migration applies locally and remotely; tables visible in the D1 console.
+- [ ] **A.2 Worker `/api/e`** (browser events, same origin) — enrich with `request.cf` (country, region, city, timezone, ASN, network org), UA, language, referrer; hashed IP + daily visitor id.
+      **AC:** a page load writes one `page_views` row with location filled; raw IP never stored.
+- [ ] **A.3 Front-end tracker** — page view, engagement on leave (time, scroll %, sections seen), clicks (CV, LinkedIn, GitHub, dashboards, chat open, JD match, suggestions); chat uses the same session id.
+      **AC:** clicking each tracked element writes an `events` row.
+- [ ] **A.4 Chat logging** — Space posts each turn to Worker `/api/log` (secret): exact question + answer, category, language, unknown flag, tools, latency, tokens, eval verdict; leads too.
+      **AC:** one chat turn → one `chat_turns` row with category and tokens.
+- [ ] **A.5 Daily report from D1 via Worker cron** (replaces the GitHub Action that GitHub auto-disables).
+      **AC:** cron run sends Telegram report with visits, countries, networks, referrers, questions by category, leads.
+- [ ] **A.6 Local copy** — `scripts/sync_analytics.py` → `data/analytics.sqlite` (gitignored).
+      **AC:** script runs end-to-end; row counts match D1.
+- [ ] **A.7 Privacy note** in footer + chat widget.
+      **AC:** visible at all widths.
+
 ## Phase 0 — Hygiene & bug fixes
 
 - [x] **0.1 Fix Tableau scaling heights** — in `frontend/index.html`, the `VIZZES` array (`h:867`, `h:967`) disagrees with the actual iframe heights (868, 1167). Refactor `scaleAll()` to read `data-w`/`data-h` attributes from each `.viz-scaler` (add the missing `data-w="900" data-h="1167"` to `#scaler-smi`) and delete the hardcoded `VIZZES` numbers.

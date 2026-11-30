@@ -14,11 +14,11 @@ load_dotenv(override=True)
 from agent import chat as agent_chat
 from evaluator import evaluate
 from memory import (
-    init_db, get_unknown_questions, mark_question_answered, save_visit, was_ip_seen_recently, get_daily_stats,
-    get_conversation, get_session_lead, count_session_unknown_questions, get_location_for_ip,
+    init_db, get_unknown_questions, mark_question_answered,
+    get_conversation, get_session_lead, count_session_unknown_questions,
 )
 from rag import init_rag
-from tools import _telegram, _notify
+from tools import _telegram, _notify, log_analytics
 
 
 # ── Conversation summaries: one Telegram message per conversation, sent once it goes quiet ──
@@ -50,6 +50,17 @@ def _format_transcript(messages: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def _location(ip: str) -> str:
+    try:
+        geo = http_requests.get(f"http://ip-api.com/json/{ip}?fields=status,country,regionName,city", timeout=4).json()
+    except Exception as e:
+        print(f"[summary] geo lookup failed: {e}")
+        return "Unknown"
+    if geo.get("status") != "success":
+        return "Unknown"
+    return ", ".join(filter(None, [geo.get("city"), geo.get("regionName"), geo.get("country")]))
+
+
 def _send_summary(session_id: str, ip: str, send=_notify) -> None:
     messages = get_conversation(session_id)
     already_sent = _reported_counts.get(session_id, 0)
@@ -63,7 +74,7 @@ def _send_summary(session_id: str, ip: str, send=_notify) -> None:
     questions = sum(1 for m in new_messages if m["role"] == "user")
     title = "ibryam.com — Conversation" + (" (continued)" if already_sent else "")
     header = (
-        f"📍 {get_location_for_ip(ip)}\n"
+        f"📍 {_location(ip)}\n"
         f"📧 {contact}\n"
         f"💬 {questions} question(s), {count_session_unknown_questions(session_id)} unknown\n"
         f"Session: {session_id[:8]}"
@@ -146,50 +157,6 @@ async def health():
     return {"status": "ok"}
 
 
-@app.post("/visit")
-async def record_visit(request: Request, background_tasks: BackgroundTasks, body: dict = {}):
-    session_id = body.get("session_id", "")
-    ip = _client_ip(request)
-
-    if was_ip_seen_recently(ip, minutes=60):
-        return {"status": "already_seen"}
-
-    country, region, city = "Unknown", "", ""
-    try:
-        geo = http_requests.get(f"http://ip-api.com/json/{ip}?fields=status,country,regionName,city", timeout=4).json()
-        if geo.get("status") == "success":
-            country = geo.get("country", "Unknown")
-            region = geo.get("regionName", "")
-            city = geo.get("city", "")
-    except Exception as e:
-        print(f"[visit] geo lookup failed: {e}")
-
-    save_visit(session_id=session_id, ip=ip, country=country, region=region, city=city)
-
-    location = ", ".join(filter(None, [city, region, country]))
-    background_tasks.add_task(_telegram, "ibryam.com — New Visitor", f"Location: {location}\nSession: {session_id[:8]}…")
-    print(f"[visit] {ip} — {location}")
-    return {"status": "recorded"}
-
-
-@app.get("/admin/daily-report")
-async def daily_report(send_telegram: bool = False):
-    stats = get_daily_stats()
-    if send_telegram:
-        countries_txt = "\n".join(f"  {c}: {n}" for c, n in sorted(stats["countries"].items(), key=lambda x: -x[1])) or "  none"
-        unknowns_txt = "\n".join(f"  • {q[:80]}" for q in stats["unknown_questions"][:5]) or "  none"
-        leads_txt = "\n".join(f"  {l['name']} — {l['email']}" for l in stats["new_leads"]) or "  none"
-        msg = (
-            f"Visits: {stats['visit_count']}\n"
-            f"Countries:\n{countries_txt}\n"
-            f"Questions asked: {stats['question_count']}\n"
-            f"Unknown questions: {stats['unknown_count']}\n{unknowns_txt}\n"
-            f"New leads: {len(stats['new_leads'])}\n{leads_txt}"
-        )
-        _telegram("ibryam.com — Daily Report", msg)
-    return stats
-
-
 @app.get("/admin/test-telegram")
 async def test_telegram():
     import os
@@ -212,10 +179,17 @@ async def mark_answered(question_id: int):
     return {"marked": True, "id": question_id}
 
 
-def _run_evaluator(message: str, rag_chunks: list, reply: str) -> None:
+def _evaluate_and_log(session_id: str, message: str, rag_chunks: list, reply: str, meta: dict, latency_ms: int) -> None:
     verdict = evaluate(message, rag_chunks, reply)
     if verdict["decision"] == "REJECTED":
         print(f"[eval] REJECTED ({verdict['confidence']}%) — {verdict['reason']}")
+    log_analytics({
+        "kind": "chat_turn", "session_id": session_id, "question": message, "answer": reply,
+        "category": verdict["category"], "language": verdict["language"], "is_unknown": meta["is_unknown"],
+        "tools": meta["tools"], "latency_ms": latency_ms, "model": meta["model"],
+        "input_tokens": meta["input_tokens"], "output_tokens": meta["output_tokens"],
+        "eval_decision": verdict["decision"], "eval_reason": verdict["reason"], "error": meta["error"],
+    })
 
 
 @app.post("/chat", response_model=ChatResponse)
@@ -225,15 +199,17 @@ async def chat(req: ChatRequest, request: Request, background_tasks: BackgroundT
 
     session_id = req.session_id or str(uuid.uuid4())
 
-    reply, rag_chunks = agent_chat(
+    started = time.monotonic()
+    reply, rag_chunks, meta = agent_chat(
         message=req.message,
         session_id=session_id,
         history=req.history,
     )
+    latency_ms = int((time.monotonic() - started) * 1000)
 
     _active_sessions[session_id] = (time.monotonic(), _client_ip(request))
 
-    # Evaluator runs after response is returned — zero added latency
-    background_tasks.add_task(_run_evaluator, req.message, rag_chunks, reply)
+    # Evaluation + permanent logging run after the response is returned — zero added latency
+    background_tasks.add_task(_evaluate_and_log, session_id, req.message, rag_chunks, reply, meta, latency_ms)
 
     return ChatResponse(reply=reply, session_id=session_id)

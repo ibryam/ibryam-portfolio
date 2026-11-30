@@ -142,7 +142,14 @@ _UNCERTAINTY = [
 ]
 
 
-def chat(message: str, session_id: str, history: list[dict] | None = None) -> tuple[str, list]:
+def _count_input_tokens(usage) -> int:
+    return (usage.input_tokens or 0) + (getattr(usage, "cache_read_input_tokens", 0) or 0) \
+        + (getattr(usage, "cache_creation_input_tokens", 0) or 0)
+
+
+def chat(message: str, session_id: str, history: list[dict] | None = None) -> tuple[str, list, dict]:
+    """Returns (reply, rag_chunks, meta) — meta feeds the analytics log."""
+    meta = {"model": MODEL, "tools": [], "input_tokens": 0, "output_tokens": 0, "is_unknown": False, "error": None}
     rag_chunks = retrieve_context(message)
     system_prompt = _build_system_prompt(rag_chunks)
 
@@ -166,6 +173,8 @@ def chat(message: str, session_id: str, history: list[dict] | None = None) -> tu
                 tools=_TOOLS,
                 **_MODEL_OPTIONS,
             )
+            meta["input_tokens"] += _count_input_tokens(response.usage)
+            meta["output_tokens"] += response.usage.output_tokens or 0
 
             if response.stop_reason == "tool_use":
                 messages.append({"role": "assistant", "content": response.content})
@@ -175,6 +184,7 @@ def chat(message: str, session_id: str, history: list[dict] | None = None) -> tu
                     if block.type != "tool_use":
                         continue
                     args = dict(block.input)
+                    meta["tools"].append(block.name)
                     if block.name in ("record_user_details", "get_session_context", "record_unknown_question"):
                         args.setdefault("session_id", session_id)
                     if block.name == "record_unknown_question":
@@ -195,14 +205,17 @@ def chat(message: str, session_id: str, history: list[dict] | None = None) -> tu
                 if not unknown_recorded and response_signals_unknown:
                     print(f"[agent] auto-flagging unknown question: {message[:80]}")
                     dispatch_tool("record_unknown_question", {"question": message, "session_id": session_id})
+                meta["is_unknown"] = unknown_recorded or response_signals_unknown
 
                 save_message(session_id, "user", message)
                 save_message(session_id, "assistant", final_text)
-                return final_text, rag_chunks
+                return final_text, rag_chunks, meta
 
     except Exception as e:
         print(f"[agent] error: {e}")
         _alert_error(e)
-        return _UNAVAILABLE_REPLY, rag_chunks
+        meta["error"] = f"{type(e).__name__}: {e}"[:1000]
+        return _UNAVAILABLE_REPLY, rag_chunks, meta
 
-    return "I ran into an issue generating a response. Please try again.", rag_chunks
+    meta["error"] = f"no final answer after {MAX_TOOL_ROUNDS} tool rounds"
+    return "I ran into an issue generating a response. Please try again.", rag_chunks, meta

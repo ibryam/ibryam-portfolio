@@ -248,6 +248,7 @@
     .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
     .footer-links a:hover { color: var(--teal); }
     .footer-copy { font-size: 0.8rem; color: var(--muted); }
+    .footer-privacy { font-size: 0.72rem; color: var(--muted); opacity: 0.8; max-width: 640px; margin: 0.6rem auto 0; line-height: 1.5; }
 
     /* ── CHAT WIDGET ── */
     #chat-toggle {
@@ -805,7 +806,8 @@
     <a href="tel:+41227967783">+41 22 796 77 83 (CH)</a>
     <a href="assets/Ibryam-Faik-Analytics-Engineer-CV.pdf" download>Download CV (PDF)</a>
   </div>
-  <p class="footer-copy">Ibryam Faik · Analytics Engineer · Hosted on Cloudflare Pages</p>
+  <p class="footer-copy">Ibryam Faik · Analytics Engineer · Hosted on Cloudflare</p>
+  <p class="footer-privacy">Privacy: this site keeps cookieless visit statistics (approximate location, network, device, pages and clicks; IP addresses are only stored as an irreversible hash) and stores chatbot conversations to answer and improve them. To have your data removed, email ibryamfibryam@gmail.com.</p>
 </footer>
 
 <!-- ── CHAT WIDGET ── -->
@@ -815,7 +817,7 @@
   <div class="chat-header">
     <div class="chat-header-left">
       <span class="chat-header-name">Ask about Ibryam</span>
-      <span class="chat-header-sub">AI assistant · answers about career, projects &amp; skills</span>
+      <span class="chat-header-sub">AI assistant · conversations are stored to answer and improve</span>
     </div>
     <button class="chat-header-close" onclick="toggleChat()" title="Close">✕</button>
   </div>
@@ -841,10 +843,12 @@
 <script>
   // ── Config ────────────────────────────────────────────────────────────────
   var BACKEND_URL = 'https://ibryam-ibryam-chatbot.hf.space';
-  var sessionId = '';
+  // One id per page load, shared by analytics events and the chat so they can be joined.
+  var sessionId = window.crypto && crypto.randomUUID
+    ? crypto.randomUUID()
+    : Date.now().toString(36) + Math.random().toString(36).slice(2);
   var isOpen = false;
   var isLoading = false;
-  var visitRecorded = false;
 
   // ── Greeting rotation ─────────────────────────────────────────────────────
   var GREETINGS = [
@@ -865,19 +869,13 @@
     if (isOpen) {
       document.getElementById('chat-input').focus();
       scrollMessages();
-      if (!visitRecorded) {
-        visitRecorded = true;
-        fetch(BACKEND_URL + '/visit', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({session_id: sessionId})
-        }).catch(function() {});
-      }
+      track('chat_open');
     }
   }
 
   // ── Send a suggestion pill ─────────────────────────────────────────────────
   function sendSuggestion(el) {
+    track('click', 'suggestion: ' + el.textContent);
     document.getElementById('chat-input').value = el.textContent;
     sendMessage();
   }
@@ -967,6 +965,7 @@
 
   // ── JD match CTA ─────────────────────────────────────────────────────────
   function triggerJDMatch() {
+    track('click', 'jd_match');
     var input = document.getElementById('chat-input');
     input.value = 'Here is a job description. How well does Ibryam match this role?\n\n';
     input.style.height = 'auto';
@@ -987,6 +986,61 @@
   }
   window.addEventListener('resize', scaleAll);
   document.addEventListener('DOMContentLoaded', function() { scaleAll(); setTimeout(scaleAll, 800); });
+
+  // ── Analytics (first-party, cookieless — stored by the Cloudflare Worker) ─
+  function track(type, label, data) {
+    var body = JSON.stringify({type: type, session_id: sessionId, label: label, data: data});
+    if (navigator.sendBeacon) navigator.sendBeacon('/api/e', body);
+    else fetch('/api/e', {method: 'POST', body: body, keepalive: true}).catch(function() {});
+  }
+
+  (function trackPageView() {
+    var params = new URLSearchParams(location.search);
+    var body = {
+      type: 'page_view', session_id: sessionId, path: location.pathname + location.hash,
+      referrer: document.referrer,
+      utm: {source: params.get('utm_source'), medium: params.get('utm_medium'), campaign: params.get('utm_campaign')},
+      lang: navigator.language, tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      screen: screen.width + 'x' + screen.height, viewport: innerWidth + 'x' + innerHeight
+    };
+    fetch('/api/e', {method: 'POST', body: JSON.stringify(body), keepalive: true}).catch(function() {});
+  })();
+
+  function linkLabel(a) {
+    var href = a.getAttribute('href') || '';
+    if (/\.pdf$/i.test(href)) return 'cv_download';
+    if (href.indexOf('mailto:') === 0) return 'email';
+    if (href.indexOf('tel:') === 0) return 'phone: ' + href.slice(4);
+    if (href.charAt(0) === '#') return 'nav: ' + href;
+    if (/linkedin\.com/.test(href)) return 'linkedin';
+    if (/github\.com/.test(href)) return 'github: ' + href.replace(/^https?:\/\/github\.com\/?/, '');
+    if (/tableau\.com/.test(href)) return 'tableau: ' + href.replace(/^.*\/viz\//, '');
+    return 'link: ' + href;
+  }
+  document.addEventListener('click', function(e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (a) track('click', linkLabel(a));
+  });
+
+  var pageStart = Date.now(), maxScroll = 0, sectionsSeen = {};
+  addEventListener('scroll', function() {
+    var depth = (scrollY + innerHeight) / document.documentElement.scrollHeight;
+    maxScroll = Math.max(maxScroll, Math.round(depth * 100));
+  }, {passive: true});
+  if ('IntersectionObserver' in window) {
+    var sectionObserver = new IntersectionObserver(function(entries) {
+      entries.forEach(function(en) { if (en.isIntersecting) sectionsSeen[en.target.id] = true; });
+    }, {threshold: 0.3});
+    document.querySelectorAll('section[id]').forEach(function(s) { sectionObserver.observe(s); });
+  }
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState !== 'hidden') return;
+    track('engagement', null, {
+      seconds: Math.round((Date.now() - pageStart) / 1000),
+      max_scroll: maxScroll,
+      sections: Object.keys(sectionsSeen)
+    });
+  });
 </script>
 </body>
 </html>

@@ -28,3 +28,6 @@ backend/requirements.txt
 
 # Wrangler local dev cache
 .wrangler/
+
+# Local analytics copy (personal data — never commit)
+data/

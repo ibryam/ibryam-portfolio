@@ -15,6 +15,24 @@ _TELEGRAM_MAX_BODY = 3900  # Telegram rejects messages over 4096 chars; leaves r
 
 # ── Telegram ──────────────────────────────────────────────────────────────────
 
+def log_analytics(record: dict) -> None:
+    """Store a record permanently in Cloudflare D1 via the Worker (the Space's own disk is wiped on restart)."""
+    secret = os.getenv("NOTIFY_SECRET")
+    if not secret:
+        return
+    try:
+        r = requests.post(
+            os.getenv("ANALYTICS_LOG_URL", "https://www.ibryam.com/api/log"),
+            json=record,
+            headers={"X-Notify-Secret": secret},
+            timeout=15,
+        )
+        if not r.ok:
+            print(f"[analytics] {record.get('kind')} rejected {r.status_code}: {r.text[:200]}")
+    except Exception as e:
+        print(f"[analytics] {record.get('kind')} failed: {e}")
+
+
 def _post_telegram(token: str, chat_id: str, text: str) -> requests.Response:
     # HF Spaces can't reach api.telegram.org, so when NOTIFY_SECRET is set we go through
     # the Cloudflare Worker relay in worker/index.js instead.
@@ -85,6 +103,7 @@ def _notify(title: str, message: str) -> None:
 def record_user_details(email: str, name: str = "not provided", notes: str = "not provided", session_id: str = "") -> dict:
     print(f"[tool] record_user_details — name={name} email={email}")
     save_lead(session_id=session_id, email=email, name=name, notes=notes)
+    log_analytics({"kind": "lead", "session_id": session_id, "name": name, "email": email, "notes": notes})
     _notify("ibryam.com — New Contact", f"Name: {name}\nEmail: {email}\nNotes: {notes}")
     return {"recorded": True, "message": "Thank you, Ibryam will be in touch soon."}
 
