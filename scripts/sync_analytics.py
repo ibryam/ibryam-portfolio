@@ -8,7 +8,8 @@ Requires a one-time `npx wrangler login`. Each run rebuilds the local file as a 
 
 The local copy adds what D1 deliberately doesn't have (D1 must accept events in any order):
   - a `sessions` hub table and foreign keys to it, so ER-diagram tools draw the relations
-  - views: v_session_overview (one row per visit, everything joined) and v_activity (unified timeline)
+  - views: v_session_overview (one row per visit, everything joined) and v_activity (unified timeline),
+    on top of the activity views copied from D1 (v_events, v_clicks, v_questions, v_daily_summary, ...)
 """
 import argparse
 import re
@@ -107,6 +108,9 @@ def _build(conn: sqlite3.Connection, raw_db: Path) -> dict:
     for (index_sql,) in conn.execute(
             "SELECT sql FROM src.sqlite_master WHERE type = 'index' AND sql IS NOT NULL").fetchall():
         conn.execute(index_sql)
+    # D1's own views (worker/migrations), in creation order since some build on others
+    for (view_sql,) in conn.execute("SELECT sql FROM src.sqlite_master WHERE type = 'view' ORDER BY rowid").fetchall():
+        conn.execute(view_sql)
     conn.executescript(VIEWS)
     conn.commit()
     conn.execute("DETACH DATABASE src")
