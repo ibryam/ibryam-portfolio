@@ -22,6 +22,9 @@ Updated 2026-11-28. Discuss with Ibryam before starting any of these.
 | O15 | German Kurzprofil: add one sentence on the migration impact | Ibryam (review) | German text changes need Ibryam's approval before publishing. |
 | O16 | Optional: ask colleagues if their **full names** may be shown on the site | Ibryam | Currently first name + initial + role, deliberately. |
 | O17 | Conversation data (SQLite) is wiped on every Space rebuild | — | Phase 4.7 persistence; summaries themselves are now flushed to Telegram on shutdown. |
+| O18 | **Daily report cron dies after 60 days without commits** (GitHub `disabled_inactivity`; was off Jul 26 → Nov 30) | Decision | Re-enabled 2026-11-30. Durable fix: move the schedule to a Cloudflare Worker cron trigger (never auto-disabled; also keeps the HF Space awake). |
+| O19 | **No page-view analytics** — `/visit` only fires when someone opens the chat, so most visitors are invisible | Decision | Options: enable Cloudflare Web Analytics (free, cookieless, dashboard only) and/or record a visit on page load (Telegram ping per new visitor). |
+| O20 | `/admin/*` endpoints are unauthenticated — anyone can trigger `daily-report?send_telegram=true` and spam Telegram | — | Phase 4.4 (`X-Admin-Token`); the GitHub Action then needs the token as a secret. |
 
 Resolved 2026-11-28: O1 (salary secret set and verified live), O2 (UKG impact numbers + quotes live), O9 (Phase 0 bugs + FAQ-never-seeded bug), O10 (skills grid), O11 (folded into Phase 3 step 2), O12 (shutdown flush), O13 (pushed).
 
