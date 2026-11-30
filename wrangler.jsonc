@@ -11,7 +11,7 @@
     {
       "binding": "DB",
       "database_name": "ibryam-analytics",
-      "database_id": "PENDING_D1_CREATE",
+      "database_id": "8800c7f0-f80d-4a55-8ced-080044f34b52",
       "migrations_dir": "worker/migrations"
     }
   ],
