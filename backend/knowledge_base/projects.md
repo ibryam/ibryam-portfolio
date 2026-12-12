@@ -112,3 +112,25 @@ Key features:
 **Tech:** Python, Gradio, Ollama (qwen3:8b), LangChain, Tavily Search, SQLite
 
 Simpler predecessor to v2. Gradio UI, web search + date tool, persistent memory. Built as a learning project before v2.
+
+---
+
+## 8. Ethereum Analytics on Snowflake
+**Type:** dbt Core + Snowflake analytics project with slim CI/CD
+**Tech:** Snowflake, dbt Core 1.9, SQL, Snowpark Python, GitHub Actions, AWS S3, Power BI (report planned)
+**GitHub:** https://github.com/ibryam/eth
+
+A dbt Core project that turns raw Ethereum blockchain data into tested daily analytics on Snowflake: transaction categories, stablecoin flows and token activity.
+
+Origin: Ibryam built it while following a dbt Analytics Engineering course, then extended it on his own. It is a personal learning and portfolio project, not production work at an employer.
+
+Key features:
+- About 176M raw rows (November 2026) loaded from the AWS public blockchain S3 bucket into Snowflake with INFER_SCHEMA and COPY INTO
+- 14 dbt models across base, staging, marts and reporting layers
+- Incremental models (merge and append), model contracts, model versions with a deprecation date, groups with private access, grants
+- Singular and custom generic data tests plus unique/not_null tests
+- Slim CI in GitHub Actions: state:modified+, --defer and zero-copy dbt clone into a schema per pull request; CD deploy to production on every merge; daily cleanup of PR schemas
+- A dbt Python model rewritten in Snowpark
+- Star-schema reporting layer (date and stablecoin dimensions) prepared for a Power BI report
+
+Own extensions beyond the course: migrated the project to a new Snowflake account (key-pair auth, roles, GitHub secrets), reloaded the raw data from S3, fixed CI/CD pipeline failures (missing YAML block scalar, ubuntu-latest runner change), rewrote the Python model in Snowpark, and added the Power BI reporting layer.

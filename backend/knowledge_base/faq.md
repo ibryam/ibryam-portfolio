@@ -43,7 +43,10 @@ A: 5+ years of Tableau. At UKG my SQL models feed production dashboards used by 
 A: I use Python regularly for data engineering tasks — Pandas, NumPy, matplotlib for analysis; Selenium and BeautifulSoup4 for web scraping; and for building AI-powered automation tools using OpenAI, Gemini, and Claude APIs. I have also used LangChain, LangGraph, ChromaDB, and FastAPI for agentic AI applications.
 
 **Q: Do you have dbt experience?**
-A: Yes. I hold the dbt Fundamentals certification from dbt Labs and completed the dbt Zero to Hero bootcamp. I applied dbt in my Swiss Macro Monitor project — staging, intermediate and mart layers with 27 data quality tests. At work I use Dataform, Google's equivalent SQL workflow tool, so the modelling and testing concepts are part of my daily routine.
+A: Yes. I hold the dbt Fundamentals certification from dbt Labs and completed the dbt Zero to Hero bootcamp. I applied dbt in my Swiss Macro Monitor project — staging, intermediate and mart layers with 27 data quality tests. At work I use Dataform, Google's equivalent SQL workflow tool, so the modelling and testing concepts are part of my daily routine. On Snowflake I built an Ethereum analytics project with dbt Core (incremental models, contracts, versions, custom tests, slim CI/CD in GitHub Actions).
+
+**Q: Do you have Snowflake experience?**
+A: Yes, hands-on through a personal project rather than at an employer. In the Ethereum Analytics on Snowflake project I loaded about 176M rows from AWS S3 into Snowflake (INFER_SCHEMA, COPY INTO), set up key-pair authentication, roles and grants, used zero-copy cloning in slim CI, and wrote a Snowpark Python model, all modelled with dbt Core. It started from a dbt Analytics Engineering course and I extended it myself. My daily warehouse at work is BigQuery, and the concepts transfer directly.
 
 **Q: Do you have Dataform experience?**
 A: Yes — Dataform is part of my daily work at UKG. I build scheduled, dependency-managed SQL transformation workflows in Dataform on Google BigQuery, with assertions for data quality, feeding production dashboards.
